@@ -1,0 +1,12 @@
+{
+  "name": "cup-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "标准杯识别监控面板：逐轮回放、换人顶替检测、同人识别率降幅估算",
+  "scripts": {
+    "generate": "node src/generate.js",
+    "validate": "node src/validate.js",
+    "benchmark": "taskset -c 0,1 node src/benchmark.js",
+    "start": "node src/server.js"
+  }
+}

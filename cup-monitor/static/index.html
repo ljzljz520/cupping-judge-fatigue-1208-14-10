@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>标准杯识别监控面板</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>标准杯识别监控面板</h1>
+    <span id="dataset-stats" class="dim"></span>
+  </div>
+  <div id="badges" class="badges"></div>
+</header>
+
+<section class="replay-bar">
+  <button id="play-btn" class="btn">▶ 回放</button>
+  <input id="round-slider" type="range" min="1" max="12" value="1" step="1">
+  <span id="round-label" class="round-label">第 1 / 12 轮</span>
+  <select id="speed">
+    <option value="1200">慢速</option>
+    <option value="700" selected>中速</option>
+    <option value="350">快速</option>
+  </select>
+  <span class="legend">
+    <i class="sw sw-ok"></i>识别率正常 <i class="sw sw-warn"></i>识别率偏低
+    <i class="sw sw-sub"></i>换人 <i class="sw sw-reg"></i>退步 <i class="sw sw-ctrl"></i>对照
+  </span>
+</section>
+
+<main>
+  <section class="grid-wrap">
+    <h2>席位实时识别率 <span class="dim" id="grid-sub"></span></h2>
+    <div id="seat-grid" class="seat-grid"></div>
+  </section>
+  <aside>
+    <section class="panel">
+      <h2>异常轮次 <span class="dim">点击反查原评委</span></h2>
+      <div id="anomaly-list" class="anomaly-list"></div>
+    </section>
+    <section class="panel">
+      <h2>零变化对照组 <span class="dim">同人降幅须 &lt; 2pp</span></h2>
+      <div id="control-list"></div>
+    </section>
+    <section class="panel">
+      <h2>末轮退步评委 <span class="dim">估值须落入标定区间</span></h2>
+      <div id="regressed-list"></div>
+    </section>
+  </aside>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <button id="modal-close" class="close">×</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
