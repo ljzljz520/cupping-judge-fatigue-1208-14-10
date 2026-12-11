@@ -20,6 +20,27 @@ const CFG = {
 };
 CFG.recordCount = CFG.slots * CFG.rounds * CFG.perSlotRound;
 
+// --- rest assistant / rotation scheduling scenario -------------------------
+// Continuous-tasting records: each judge tastes `tastingsPerSession` cups per
+// session over `sessions` sessions. Fatigue shows up as a sustained drop in
+// standard-cup identification; the assistant turns it into a rest proposal.
+const REST_CFG = {
+  seed: 20261212,
+  judges: 1000,
+  sessions: 40,
+  tastingsPerSession: 12,
+  tables: 200,
+  poolPerTable: 5,        // 200 * 5 = 1000 judges
+  seatsPerTable: 2,       // the two on-duty chairs of a table
+  fatiguedJudges: 60,     // injected real, sustained mis-identification
+  stableP: [0.80, 0.88],  // healthy recognition rate range
+  fatigueP: [0.36, 0.50], // post-onset recognition rate range
+  onsetSessionRange: [10, 30],
+  misIdRun: [8, 12],      // forced consecutive wrong identifications at onset
+  restSessions: 3,
+};
+REST_CFG.tastings = REST_CFG.sessions * REST_CFG.tastingsPerSession;
+
 const HEADER = 64;
 const OFF = (() => {
   const n = CFG.recordCount;
@@ -65,4 +86,4 @@ function makeName(rand, used) {
   }
 }
 
-module.exports = { CFG, OFF, HEADER, mulberry32, makeNormal, makeName };
+module.exports = { CFG, REST_CFG, OFF, HEADER, mulberry32, makeNormal, makeName };

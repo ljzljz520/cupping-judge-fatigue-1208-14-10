@@ -309,4 +309,73 @@ $('speed').addEventListener('change', () => { if (state.playing) { togglePlay();
   renderBadges();
   renderSidebars();
   setRound(1);
+  loadRestAssistant();
 })();
+
+// ---------- rest / rotation assistant ----------
+
+async function loadRestAssistant() {
+  try {
+    state.rest = await api('/api/rest');
+    renderRestPanel();
+  } catch (e) {
+    $('rest-panel').classList.add('hidden');
+  }
+}
+
+function renderRestPanel() {
+  const r = state.rest;
+  const badges = [
+    [`疲劳检出 ${r.detection.flagged} 人`, r.detection.flagged > 0],
+    [`领班审批 ${r.approval.allOk ? '通过' : '有待拒绝项'}`, r.approval.allOk],
+    [`排班 ${r.rotations.candidates} 套 · ${r.rotations.buildMs}ms`, r.rotations.checks.every((c) => c.ok)],
+    [`四核 1000 评委排班基准 < 800ms`, r.rotations.buildMs < 800],
+  ];
+  $('rest-badges').innerHTML = badges
+    .map(([t, ok]) => `<span class="badge ${ok ? 'ok' : 'fail'}">${ok ? '✓' : '✗'} ${t}</span>`).join('');
+
+  $('fatigue-count').textContent = `共 ${r.flagged.length} 人，均落在标定时段 ±1 场`;
+  $('fatigue-list').innerHTML = r.flagged.map((f) =>
+    `<div class="fatigue-item" data-judge="${f.judge}">
+      <div class="top"><span class="nm">评委 ${f.name} <span class="dim">桌 ${f.table + 1} · 席 ${f.seat + 1}</span></span>
+        <span class="rest-chip">${f.suggestion}</span></div>
+      <div class="meta">拐点 第 ${f.changePointSession} 场 · 识别率 <span class="drop">${(f.accuracyBefore * 100).toFixed(1)}% → ${(f.accuracyAfter * 100).toFixed(1)}%</span>
+        （降 ${f.dropPp}pp，z=${f.z}）</div>
+    </div>`).join('');
+
+  $('table-list').innerHTML = r.tables.map((t) => {
+    const first = t.rested[0];
+    const approved = (state.approved || new Set()).has(t.table);
+    return `<div class="table-row ${t.ok ? 'ok' : 'bad'}">
+      <div class="line1">
+        <span><b>桌 ${t.table + 1}</b> · ${first ? first.name + '（' + first.suggestion + '）' : ''}</span>
+        <button class="btn-sm" data-table="${t.table}" ${approved ? 'disabled' : ''}>${approved ? '已批准' : '核验并批准'}</button>
+      </div>
+      <div class="sub">值守 ${t.minQualifiedOnDuty}/${t.required} 有资格评委 · 接班 ${first ? first.replacementName : '—'}</div>
+    </div>`;
+  }).join('');
+  $('table-list').querySelectorAll('.btn-sm').forEach((el) =>
+    el.addEventListener('click', () => verifyAndApprove(+el.dataset.table)));
+}
+
+async function verifyAndApprove(table) {
+  const v = await api(`/api/rest/verify?table=${table}`);
+  $('verify-box').innerHTML = `<div class="vbox ${v.allowApprove ? '' : 'bad'}">
+    <b>桌 ${table + 1} 核验${v.allowApprove ? '通过' : '未通过'}</b> — ${v.reason}
+    <table><tr><th>场次</th><th>有资格值守</th><th>要求</th><th>结论</th></tr>
+      ${v.perSession.map((p) => `<tr><td>第 ${p.session} 场</td><td>${p.qualifiedOnDuty}</td><td>≥${p.required}</td>
+        <td class="${p.ok ? 'pass' : 'fail'}">${p.ok ? '达标 ✓' : '不足 ✗'}</td></tr>`).join('')}
+    </table></div>`;
+  if (!v.allowApprove) return;
+  const res = await fetch('/api/rest/approve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ table }),
+  }).then((x) => x.json());
+  if (res.approved) {
+    state.approved = state.approved || new Set();
+    state.approved.add(table);
+    renderRestPanel();
+    $('verify-box').innerHTML += `<div class="vbox" style="margin-top:8px;border-color:var(--accent)">
+      ✓ 领班已批准桌 ${table + 1} 的轮休，席位由已核验的接班评委顶替（不继承前任疲劳记录）。</div>`;
+  }
+}

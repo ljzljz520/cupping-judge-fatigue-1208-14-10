@@ -51,6 +51,24 @@
   </aside>
 </main>
 
+<section id="rest-panel" class="rest-panel">
+  <div class="rest-head">
+    <h2>评审轮休助手 <span class="dim">连续品尝识别衰退 → 提议休息 → 领班核验值守人数后批准</span></h2>
+    <div id="rest-badges" class="badges"></div>
+  </div>
+  <div class="rest-body">
+    <div class="rest-col">
+      <h3>检出疲劳评委 <span class="dim" id="fatigue-count"></span></h3>
+      <div id="fatigue-list" class="fatigue-list"></div>
+    </div>
+    <div class="rest-col">
+      <h3>领班审批关口 <span class="dim">先核验每桌每场值守人数</span></h3>
+      <div id="table-list" class="table-list"></div>
+    </div>
+  </div>
+  <div id="verify-box"></div>
+</section>
+
 <div id="modal" class="modal hidden">
   <div class="modal-box">
     <button id="modal-close" class="close">×</button>

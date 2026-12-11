@@ -5,8 +5,11 @@
   "description": "标准杯识别监控面板：逐轮回放、换人顶替检测、同人识别率降幅估算",
   "scripts": {
     "generate": "node src/generate.js",
+    "generate-tastings": "node src/generate-tastings.js",
     "validate": "node src/validate.js",
+    "validate-rest": "node src/validate-rest.js",
     "benchmark": "taskset -c 0,1 node src/benchmark.js",
+    "benchmark-rotation": "taskset -c 0-3 node src/benchmark-rotation.js",
     "start": "node src/server.js"
   }
 }

@@ -4,11 +4,21 @@ const fs = require('fs');
 const path = require('path');
 const { CFG } = require('./common');
 const { loadAndAnalyze, traceRound } = require('./estimator');
+const { buildRestReport } = require('./rest-report');
 
 const dataDir = path.join(__dirname, '..', 'data');
 const staticDir = path.join(__dirname, '..', 'static');
 const meta = require(path.join(dataDir, 'meta.json'));
 const analysis = loadAndAnalyze(dataDir);
+
+// Rest assistant report is optional: it needs the tasting stream, which may
+// not have been generated yet. Load lazily and tolerate absence.
+let restReport = null;
+try {
+  if (fs.existsSync(path.join(dataDir, 'tastings.bin'))) restReport = buildRestReport(dataDir);
+} catch (e) {
+  console.error('rest assistant unavailable:', e.message);
+}
 
 const PORT = process.env.PORT || 8321;
 
@@ -90,6 +100,53 @@ const routes = {
   }),
   'GET /api/slot': (q) => slotDetail(+q.get('id')),
   'GET /api/trace': (q) => traceRound(meta, +q.get('slot'), +q.get('round')),
+  'GET /api/rest': () => {
+    if (!restReport) throw new Error('rest assistant data not generated');
+    return { ...restReport, approvedTables: [...approvedTables] };
+  },
+  'GET /api/rest/verify': (q) => verifyTable(+q.get('table')),
+};
+
+// Foreman gate: the panel first verifies a table's on-duty head-count for every
+// session the proposed rest touches, then approves. Approval is refused for a
+// table that has not been verified OK.
+const approvedTables = new Set();
+
+function verifyTable(tableId) {
+  if (!restReport) throw new Error('rest assistant data not generated');
+  const row = restReport.tables.find((t) => t.table === tableId);
+  if (!row) throw new Error('table not found');
+  const perSession = row.sessionCover.map((c) => ({
+    session: c.session,
+    qualifiedOnDuty: c.qualifiedOnDuty,
+    required: row.required,
+    ok: c.qualifiedOnDuty >= row.required,
+  }));
+  const ok = row.ok && perSession.length > 0 && perSession.every((p) => p.ok);
+  return {
+    table: tableId,
+    ok,
+    allowApprove: ok,
+    required: row.required,
+    rested: row.rested,
+    perSession,
+    reason: ok ? '每桌每场值守人数达标' : '值守人数不足，不能批准',
+  };
+}
+
+function approveTable(tableId) {
+  const v = verifyTable(tableId);
+  if (!v.allowApprove) {
+    const e = new Error(v.reason);
+    e.statusCode = 409;
+    throw e;
+  }
+  approvedTables.add(tableId);
+  return { table: tableId, approved: true, approvedTables: [...approvedTables] };
+}
+
+const postRoutes = {
+  'POST /api/rest/approve': (payload) => approveTable(+payload.table),
 };
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
@@ -108,6 +165,23 @@ const server = http.createServer((req, res) => {
     }
     return;
   }
+  const post = postRoutes[`POST ${u.pathname}`];
+  if (post) {
+    let raw = '';
+    req.on('data', (c) => { raw += c; });
+    req.on('end', () => {
+      try {
+        const payload = raw ? JSON.parse(raw) : {};
+        const body = JSON.stringify(post(payload));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(body);
+      } catch (e) {
+        res.writeHead(e.statusCode || 400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: String(e.message || e) }));
+      }
+    });
+    return;
+  }
   const rel = u.pathname === '/' ? 'index.html' : u.pathname.replace(/^\/+/, '');
   const file = path.join(staticDir, rel);
   if (!file.startsWith(staticDir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -121,4 +195,9 @@ server.listen(PORT, () => {
   console.log(`监控面板: http://localhost:${PORT}`);
   console.log(`启动加载 ${analysis.timing.records} 条记录耗时 ${analysis.timing.totalMs}ms`);
   console.log(`校验: ${validation.allOk ? '全部通过' : '存在失败项'}`);
+  if (restReport) {
+    console.log(`轮休助手: 检出 ${restReport.detection.flagged} 位疲劳评委, ` +
+      `审批 ${restReport.approval.allOk ? '全部通过' : '存在拒绝'}, ` +
+      `排班 ${restReport.rotations.candidates} 套 ${restReport.rotations.buildMs}ms`);
+  }
 });

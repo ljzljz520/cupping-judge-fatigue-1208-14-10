@@ -107,3 +107,43 @@ canvas { width: 100%; display: block; background: var(--panel2); border: 1px sol
 .trace-box td { padding: 2px 14px 2px 0; }
 .trace-box td:first-child { color: var(--dim); }
 .hint { font-size: 12px; color: var(--dim); margin-top: 8px; }
+
+/* ---------- rest assistant panel ---------- */
+.rest-panel {
+  margin-top: 16px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 14px;
+}
+.rest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.rest-body { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rest-col { min-width: 0; }
+.rest-col h3 { font-size: 13px; color: var(--fg); margin-bottom: 8px; font-weight: 600; }
+.fatigue-list, .table-list { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; }
+.fatigue-item {
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  font-size: 12px; cursor: pointer;
+}
+.fatigue-item:hover { border-color: var(--accent); }
+.fatigue-item .top { display: flex; justify-content: space-between; gap: 8px; }
+.fatigue-item .nm { font-weight: 600; }
+.fatigue-item .rest-chip { color: var(--reg); background: rgba(177,108,255,.15); border-radius: 10px; padding: 1px 8px; font-size: 11px; }
+.fatigue-item .meta { color: var(--dim); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.fatigue-item .drop { color: var(--warn); font-weight: 700; }
+.table-row { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+.table-row.ok { border-left: 3px solid var(--ok); }
+.table-row.bad { border-left: 3px solid var(--warn); }
+.table-row .line1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.table-row .btn-sm {
+  background: var(--accent); color: #06121f; border: 0; border-radius: 5px;
+  padding: 3px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.table-row .btn-sm:disabled { background: var(--line); color: var(--dim); cursor: default; }
+.table-row .sub { color: var(--dim); margin-top: 3px; }
+#verify-box .vbox {
+  margin-top: 12px; background: var(--panel2); border: 1px solid var(--ok);
+  border-radius: 8px; padding: 10px 12px; font-size: 12px;
+}
+#verify-box .vbox.bad { border-color: var(--warn); }
+#verify-box table { border-collapse: collapse; margin-top: 6px; }
+#verify-box td, #verify-box th { padding: 2px 10px; text-align: left; color: var(--dim); }
+#verify-box th { color: var(--fg); }
+#verify-box .pass { color: var(--ok); } #verify-box .fail { color: var(--warn); }
